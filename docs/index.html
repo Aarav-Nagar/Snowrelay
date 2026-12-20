@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Offline-ready winter emergency check-in board for households, neighbors, and volunteer coordinators. Tracks heat status, overdue check-ins, and plain-text shift handoffs.">
+<title>Snowrelay · Winter Emergency Check-In Board</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="core.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header>
+  <nav aria-label="Primary">
+    <a class="brand" href="#top">
+      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="8" fill="#102a38"/>
+        <path d="M16 5v22M7.5 10.5l17 11M24.5 10.5l-17 11" stroke="#6ee7b7" stroke-width="2.4" stroke-linecap="round"/>
+        <circle cx="16" cy="16" r="3" fill="#fff"/>
+      </svg>
+      <span>Snowrelay</span>
+    </a>
+    <div class="nav">
+      <a href="#board">Board</a>
+      <a href="#handoff">Handoff</a>
+      <a href="#guide">Storm guide</a>
+      <a href="https://github.com/Aarav-Nagar/Snowrelay">Source ↗</a>
+    </div>
+  </nav>
+</header>
+
+<main id="top">
+  <div class="safety-banner" role="region" aria-label="Safety notice">
+    <strong>Local check-in board only.</strong> Data stays in this browser and no texts, calls, or 911 alerts are sent automatically. For life-threatening emergencies, call 911 (or text 911 where supported).
+  </div>
+
+  <section class="hero">
+    <div>
+      <p class="eyebrow">Winter Emergency Services · Offline-First</p>
+      <h1>Track neighbor check-ins when heat or signal drops.</h1>
+      <p class="lead">Surface help requests and unheated homes first, flag missed check-in windows automatically, and generate privacy-safe shift handoffs without a server or login.</p>
+    </div>
+    <div class="hero-actions">
+      <button type="button" id="loadSampleBtn" class="secondary">Load sample storm board</button>
+      <button type="button" id="clearBoardBtn" class="ghost">Clear board</button>
+      <span id="clockNote" class="quiet"></span>
+    </div>
+  </section>
+
+  <section class="summary-grid" aria-label="Triage overview">
+    <div class="stat-card urgent">
+      <span class="stat-label">Urgent (Help / Heat off)</span>
+      <strong id="countUrgent">0</strong>
+    </div>
+    <div class="stat-card warn">
+      <span class="stat-label">Needs follow-up</span>
+      <strong id="countWaiting">0</strong>
+    </div>
+    <div class="stat-card ok">
+      <span class="stat-label">Checked in</span>
+      <strong id="countOk">0</strong>
+    </div>
+    <div class="stat-card neutral">
+      <span class="stat-label">Total households</span>
+      <strong id="countTotal">0</strong>
+    </div>
+  </section>
+
+  <div class="workspace" id="board">
+    <section class="panel board-panel" aria-label="Priority check-in board">
+      <div class="panel-head">
+        <div>
+          <h2>Priority Check-In Queue</h2>
+          <p class="quiet">Sorted automatically: Help requested → Heat off → Clock check → No reply → Overdue → Checked in.</p>
+        </div>
+        <div class="filters" role="group" aria-label="Filter check-ins">
+          <button type="button" class="chip" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" class="chip" data-filter="waiting" aria-pressed="false">Follow-up</button>
+          <button type="button" class="chip" data-filter="urgent" aria-pressed="false">Urgent</button>
+          <button type="button" class="chip" data-filter="heatOff" aria-pressed="false">Heat off</button>
+        </div>
+      </div>
+
+      <div class="search-row">
+        <label class="sr-only" for="searchInput">Filter by household or coordinator</label>
+        <input id="searchInput" type="search" placeholder="Filter by label or coordinator (e.g., Maple, Jo)...">
+        <label class="select-wrap">
+          <span class="sr-only">Filter by coordinator</span>
+          <select id="ownerFilter">
+            <option value="">All coordinators</option>
+          </select>
+        </label>
+      </div>
+
+      <div id="statusLive" class="sr-only" aria-live="polite"></div>
+      <div id="emptyState" class="empty-state" hidden>
+        <p><strong>No households match this view.</strong></p>
+        <p class="quiet">Add a household in the form or load the sample storm board to try triage and handoff tools.</p>
+      </div>
+      <ul id="boardList" class="card-list"></ul>
+    </section>
+
+    <aside class="side-col">
+      <section class="panel form-panel" aria-label="Add or update household">
+        <div class="panel-head">
+          <h2 id="formTitle">Add Household</h2>
+          <button type="button" id="cancelEditBtn" class="ghost small" hidden>Cancel edit</button>
+        </div>
+        <form id="personForm" novalidate>
+          <input type="hidden" id="editId" value="">
+          <div class="field">
+            <label for="nameInput">Short label (avoid full street addresses) <span aria-hidden="true">*</span></label>
+            <input id="nameInput" type="text" maxlength="30" required placeholder="e.g. Maple Apt 2B">
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="ownerInput">Coordinator</label>
+              <input id="ownerInput" type="text" maxlength="30" placeholder="e.g. Jo">
+            </div>
+            <div class="field">
+              <label for="everySelect">Check-in every</label>
+              <select id="everySelect">
+                <option value="15">15 min</option>
+                <option value="30" selected>30 min</option>
+                <option value="60">1 hour</option>
+                <option value="120">2 hours</option>
+                <option value="240">4 hours</option>
+                <option value="480">8 hours</option>
+              </select>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="statusSelect">Check-in status</label>
+              <select id="statusSelect">
+                <option value="unknown">No reply yet</option>
+                <option value="ok">Checked in</option>
+                <option value="help">Help requested</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="heatSelect">Home heat</label>
+              <select id="heatSelect">
+                <option value="Unknown">Unknown</option>
+                <option value="On">On</option>
+                <option value="Off">Off</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="noteInput">Private coordinator note (max 100 chars)</label>
+            <textarea id="noteInput" rows="2" maxlength="100" placeholder="e.g. Prefers phone call; backup battery ready"></textarea>
+          </div>
+          <p id="formError" class="error-msg" role="alert" hidden></p>
+          <button type="submit" id="saveBtn" class="primary full">Add to board</button>
+        </form>
+      </section>
+
+      <section class="panel handoff-panel" id="handoff" aria-label="Shift handoff and backup">
+        <div class="panel-head">
+          <h2>Shift Handoff &amp; Backup</h2>
+        </div>
+        <p class="quiet">Share a clean plain-text roster with the next volunteer shift. Private notes stay omitted unless you check the box.</p>
+        <label class="checkbox-row">
+          <input type="checkbox" id="includeNotesChk">
+          <span>Include private coordinator notes in handoff</span>
+        </label>
+        <label class="sr-only" for="handoffText">Generated handoff summary</label>
+        <textarea id="handoffText" rows="7" readonly></textarea>
+        <div class="btn-row">
+          <button type="button" id="copyHandoffBtn" class="primary">Copy handoff</button>
+          <button type="button" id="printBtn" class="secondary">Print sheet</button>
+        </div>
+        <hr>
+        <div class="btn-row">
+          <button type="button" id="exportBtn" class="secondary">Export JSON</button>
+          <label class="import-label secondary" for="importFile">Import JSON</label>
+          <input id="importFile" type="file" accept=".json,application/json" hidden>
+        </div>
+        <p id="ioMessage" class="quiet status-note" aria-live="polite"></p>
+      </section>
+    </aside>
+  </div>
+
+  <section class="panel guide-panel" id="guide" aria-label="Winter check-in protocol">
+    <h2>Winter Emergency Check-In Protocol</h2>
+    <div class="guide-grid">
+      <div>
+        <h3>1. Prioritize heat &amp; medical needs</h3>
+        <p>Check on older adults, neighbors living alone, and anyone relying on powered medical equipment first. Even a recent reply stays urgent if heat is off.</p>
+      </div>
+      <div>
+        <h3>2. Prefer SMS when signal is weak</h3>
+        <p>Text messages often deliver when voice networks are congested. Agree on a fallback check-in cadence (15 to 60 minutes during freezes) and an out-of-area contact.</p>
+      </div>
+      <div>
+        <h3>3. Protect privacy &amp; carbon monoxide safety</h3>
+        <p>Use short nicknames instead of full street addresses when sharing rosters. Never run generators, grills, or camp stoves indoors during power outages.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>Snowrelay · Hackstead Winterfest 2026</span>
+  <span>Offline browser tool · No data leaves your device · Built with AI coding assistance (OpenAI Codex &amp; Antigravity)</span>
+</footer>
+</body>
+</html>

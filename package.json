@@ -1,0 +1,9 @@
+{
+  "name": "snowrelay",
+  "version": "1.0.0",
+  "description": "Offline-ready winter emergency check-in board for households, neighbors, and volunteer coordinators.",
+  "scripts": {
+    "test": "node --test tests.cjs"
+  },
+  "license": "MIT"
+}
