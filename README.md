@@ -1,31 +1,44 @@
 # Snowrelay
 
-**Offline-first winter emergency check-in board for neighbors, families, and volunteer coordinators.**
+**A check-in board for neighbors looking out for each other in a winter storm. Download it before the storm and it works without the internet.**
 
-[Open the live web app](https://aarav-nagar.github.io/Snowrelay/)
+[**Open the site**](https://aarav-nagar.github.io/Snowrelay/)
+
+![The board, with a home that asked for help and has no heat at the top](docs/screenshot.png)
+
+> Snowrelay does not send calls, texts or 911 alerts. In an emergency, call 911.
 
 ## What it does
 
-During winter storms, power outages, and extreme cold snaps, cell networks get congested and volunteers switch shifts. Snowrelay keeps a clean, priority-sorted check-in board right in your browser—no account, database, or internet connection required after opening `docs/index.html`.
+When the power is out, volunteers take turns checking on people. It's easy to lose track of who has been reached. Snowrelay keeps one list, with the most urgent homes at the top. The list lives in one browser. To share it, send the backup file or a printed copy.
 
-- **Urgency-first triage:** Automatically surfaces `Help requested` and `Heat off` households at the top, followed by `Check device clock`, `No reply yet`, `Check-in due`, and `Checked in`.
-- **One-tap updates:** Coordinators can mark a household checked in, toggle `Heat Off` / `Heat On`, escalate `Request help`, or log `No reply` in one click.
-- **Privacy-safe shift handoff:** Generates a plain-text roster (`Check-in list only. No calls or messages have been sent.`) with private coordinator notes excluded by default, plus print-sheet support (`window.print()`).
-- **Offline backup & restore:** Saves state to `localStorage` and validates exported/imported JSON boards (`{ version: 1, people }`) against strict schema, control-character, and duplicate-ID checks.
+- **Most urgent first:** homes that asked for help, then homes with no heat, then people who haven't replied or are due for a check.
+- **One tap to update:** checked in, heat off, needs help or no reply.
+- **Hand over a shift:** make a plain list for the next volunteer to copy or print. Private notes are left out unless you add them.
+- **Save a backup** and load it on another computer.
 
-## Run locally & test
+Press **Load sample storm board** to try it.
 
-Requires Node.js 20+ (no external packages needed):
+## Your privacy
+
+There are no accounts and no server. The list stays in your browser. Use short names like "Blue door" instead of full addresses.
+
+## Run it on your computer
+
+Download this project and open `docs/index.html`. It works offline.
+
+To run the tests you need Node.js 20 or newer:
 
 ```sh
 npm test
 ```
 
-Or open `docs/index.html` directly in any browser.
+## Good to know
 
-## Disclosure & provenance
+It only knows what volunteers type in, so an old update can be wrong.
 
-Built for **Hackstead: Winterfest 2026** (December 19–20, 2026) within the hackathon window.
+## Credits
 
-- **What I decided and reviewed:** Product scope (local-only neighbor check-in triage without false messaging claims), triage ranking rules (`Help requested` > `Heat off` > `Clock error` > `No reply` > `Check-in due` > `Checked in`), privacy defaults (notes omitted from handoff by default, short labels instead of street addresses), and emergency safety boundaries.
-- **AI coding tools used:** OpenAI Codex drafted `docs/core.js` and the initial unit test suite (`tests.cjs`); Antigravity (Gemini) built the static web UI (`docs/index.html`, `docs/style.css`, `docs/app.js`), end-to-end Playwright verification, and documentation.
+Made by Aarav Nagar for Hackstead: Winterfest 2026, December 19–20, 2026. Aarav decided what it should do, the order of urgency, the privacy defaults and the safety limits.
+
+**AI help:** OpenAI Codex drafted the core logic and first tests. Antigravity (Gemini) built the web page, ran browser tests and wrote the first documentation. Claude Code rewrote this README. Code: [MIT](LICENSE).
